@@ -1,6 +1,6 @@
 # CuciGo
 
-CuciGo mengelola pesanan laundry, status pengerjaan, pembayaran saat pengambilan, dan laporan usaha. Pelanggan melacak pesanan lewat satu tautan QR tanpa membuat akun. Administrator menangani operasional dan pemilik mengelola tarif, akun admin, serta laporan.
+CuciGo mengelola pesanan laundry, status pengerjaan, pembayaran saat pengambilan, dan laporan usaha. Pelanggan melacak pesanan lewat satu tautan QR tanpa membuat akun. Administrator menangani operasional dan pemilik mengelola tarif, akun admin, serta laporan
 
 ## Kebutuhan di Windows
 
