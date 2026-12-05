@@ -2,13 +2,13 @@
     $user = auth()->user();
     $isOwner = $user->role === 'owner';
     $navigation = $isOwner ? [
-        ['owner.dashboard', 'Dasbor', 'layout-dashboard', ['owner.dashboard']],
+        ['owner.dashboard', 'Dasbord', 'layout-dashboard', ['owner.dashboard']],
         ['owner.orders.index', 'Data Order', 'list-checks', ['owner.orders.*']],
         ['owner.reports.index', 'Laporan', 'chart-no-axes-combined', ['owner.reports.*']],
         ['owner.services.index', 'Tarif Layanan', 'tags', ['owner.services.*']],
         ['owner.admins.index', 'Kelola Admin', 'shield-check', ['owner.admins.*']],
     ] : [
-        ['admin.dashboard', 'Dasbor', 'layout-dashboard', ['admin.dashboard']],
+        ['admin.dashboard', 'Dasbord', 'layout-dashboard', ['admin.dashboard']],
         ['admin.orders.create', 'Order Baru', 'circle-plus', ['admin.orders.create']],
         ['admin.orders.index', 'Order Aktif', 'list-checks', ['admin.orders.index', 'admin.orders.show']],
         ['admin.customers.index', 'Data Pelanggan', 'users', ['admin.customers.*']],
@@ -23,7 +23,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="robots" content="noindex, nofollow">
-    <title>@yield('title', 'Dasbor') · CuciGo</title>
+    <title>@yield('title', 'Dasbord') · CuciGo</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @stack('head')
 </head>
@@ -44,7 +44,7 @@
                     aria-controls="navigation-drawer" aria-haspopup="dialog" :aria-expanded="open.toString()" x-ref="opener" @click="showDrawer">
                     <x-icon name="menu" />
                 </button>
-                <p class="breadcrumb"><span class="role muted">{{ $isOwner ? 'Pemilik' : 'Admin' }} / </span>@yield('title', 'Dasbor')</p>
+                <p class="breadcrumb"><span class="role muted">{{ $isOwner ? 'Pemilik' : 'Admin' }} / </span>@yield('title', 'Dasbord')</p>
                 @unless($isOwner)
                     <a href="{{ route('admin.scan') }}" class="button secondary small header-scan"><x-icon name="scan-line" /> Scan QR</a>
                 @endunless

@@ -32,6 +32,30 @@ class CustomerController
         return response()->json($matches)->header('Cache-Control', 'private, no-store');
     }
 
+    public function checkPhone(Request $request): JsonResponse
+{
+    $input = $request->validate([
+        'phone' => ['required', 'string', 'max:30']
+    ]);
+
+    $phone = IndonesianPhone::normalize($input['phone']);
+
+    if (!preg_match(IndonesianPhone::PATTERN, $phone)) {
+        return response()->json([
+            'message' => 'Nomor WhatsApp tidak valid.'
+        ], 422);
+    }
+
+    $customer = Customer::query()
+        ->where('whatsapp_number', $phone)
+        ->whereNull('anonymized_at')
+        ->first(['id', 'name', 'whatsapp_number']);
+
+    return response()->json([
+        'customer' => $customer
+    ])->header('Cache-Control', 'private, no-store');
+}
+
     public function show(Customer $customer): View
     {
         $customer->loadCount('orders');

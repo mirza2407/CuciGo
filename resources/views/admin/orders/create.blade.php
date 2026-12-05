@@ -12,6 +12,7 @@
             'customerId' => old('customer_id', ''),
             'selectedName' => $selectedCustomer?->name ?? '',
             'newName' => old('new_customer_name', ''),
+            'newPhone' => old('new_customer_whatsapp', ''),
             'serviceId' => old('service_id', ''),
             'weight' => old('weight_kg', ''),
             'estimateDate' => old('estimate_date', $defaultEstimate->format('Y-m-d')),
@@ -24,9 +25,13 @@
 
     <x-page-heading title="Order Baru" />
     <noscript><div class="alert error">Aktifkan JavaScript untuk membuat order baru.</div></noscript>
-    <form class="order-wizard" action="{{ route('admin.orders.store') }}" method="post"
-        data-values="{{ Js::encode($values) }}" data-search="{{ route('admin.customers.search', absolute: false) }}"
-        x-data="orderWizard" @submit="submit" x-cloak>
+    <form class="order-wizard"
+    action="{{ route('admin.orders.store') }}"
+    method="post"
+    data-values="{{ Js::encode($values) }}"
+    data-search="{{ route('admin.customers.search', absolute: false) }}"
+    data-check-phone="{{ route('admin.customers.check-phone', absolute: false) }}"
+    x-data="orderWizard" @submit="submit" x-cloak>
         @csrf
         <input type="hidden" name="submission_uuid" value="{{ old('submission_uuid', $submissionUuid) }}">
         <ol class="wizard-progress" aria-label="Langkah order baru">
@@ -64,13 +69,66 @@
                     <label for="new-order-customer-name" class="field-label">Nama pelanggan</label>
                     <input id="new-order-customer-name" class="field" name="new_customer_name" autocomplete="name" maxlength="120" x-model="newName" :disabled="customerMode !== 'new'" required>
                 </div>
-                <div>
-                    <label for="new-order-customer-whatsapp" class="field-label">Nomor WhatsApp</label>
-                    <input id="new-order-customer-whatsapp" class="field" name="new_customer_whatsapp" type="tel" autocomplete="tel"
-                        value="{{ old('new_customer_whatsapp') }}" maxlength="30" placeholder="081234567890" :disabled="customerMode !== 'new'" required>
-                </div>
+                
+<div>
+    <label for="new-order-customer-whatsapp"
+        class="field-label">
+        Nomor WhatsApp
+    </label>
+
+    <input
+        id="new-order-customer-whatsapp"
+        class="field"
+        name="new_customer_whatsapp"
+        type="tel"
+        autocomplete="tel"
+        maxlength="30"
+        placeholder="081234567890"
+        :value="newPhone"
+        @input="phoneChanged($event.target.value)"
+        :aria-invalid="phoneError ? 'true' : 'false'"
+        aria-describedby="phone-validation"
+        :disabled="customerMode !== 'new'"
+        required
+    >
+
+    <p id="phone-validation"
+        class="field-error"
+        role="alert"
+        x-show="phoneError"
+        x-text="phoneError">
+    </p>
+
+    <p class="muted text-xs"
+        role="status"
+        x-show="phoneStatus === 'pending'">
+        Memeriksa nomor WhatsApp...
+    </p>
+
+    <button type="button"
+        class="button secondary"
+        x-show="duplicateCustomer"
+        @click="useRegisteredCustomer">
+        Gunakan pelanggan terdaftar
+    </button>
+
+    <button type="button"
+        class="button secondary"
+        x-show="phoneStatus === 'failed'"
+        @click="checkPhone">
+        Coba periksa lagi
+    </button>
+</div>
+
             </div>
-            <div class="actions"><button type="button" class="button primary" @click="next">Lanjut <x-icon name="arrow-right" /></button></div>
+            <div class="actions">
+    <button type="button"
+        class="button primary"
+        @click="next"
+        :disabled="customerMode === 'new' && phoneStatus !== 'available'">
+        Lanjut <x-icon name="arrow-right" />
+    </button>
+</div>
         </section>
 
         <section class="panel stack" data-step="2" x-show="step === 2">
@@ -116,3 +174,5 @@
         </section>
     </form>
 @endsection
+
+

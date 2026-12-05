@@ -1,8 +1,8 @@
 @extends('layouts.app')
-@section('title', 'Dasbor Operasional')
+@section('title', 'Dasbord Operasional')
 @section('content')
     @php use App\Support\Display; @endphp
-    <x-page-heading title="Dasbor Operasional">
+    <x-page-heading title="Dasbord Operasional">
         <a href="{{ route('admin.scan', absolute: false) }}" class="button secondary"><x-icon name="scan-line" /> Scan QR</a>
         <a href="{{ route('admin.orders.create', absolute: false) }}" class="button primary"><x-icon name="circle-plus" /> Order Baru</a>
     </x-page-heading>

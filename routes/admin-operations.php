@@ -11,6 +11,8 @@ Route::prefix('customers')->name('customers.')->group(function () {
     Route::get('/', [CustomerController::class, 'index'])->name('index');
     Route::post('/', [CustomerController::class, 'store'])->name('store');
     Route::get('search', [CustomerController::class, 'search'])->name('search');
+    Route::post('check-phone', [CustomerController::class, 'checkPhone'])
+    ->name('check-phone');
     Route::get('{customer}', [CustomerController::class, 'show'])->whereNumber('customer')->name('show');
     Route::patch('{customer}', [CustomerController::class, 'update'])->whereNumber('customer')->name('update');
     Route::post('{customer}/anonymize', [CustomerController::class, 'anonymize'])->whereNumber('customer')->name('anonymize');

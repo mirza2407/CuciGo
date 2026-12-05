@@ -1,6 +1,8 @@
 export function orderWizard() {
     let root;
-    let currentSearch;
+let currentSearch;
+let phoneRequest;
+let phoneTimer;
     const rupiah = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 });
 
     return {
@@ -9,6 +11,10 @@ export function orderWizard() {
         customerId: '',
         customerName: '',
         newName: '',
+newPhone: '',
+phoneStatus: 'idle',
+phoneError: '',
+duplicateCustomer: null,
         searchTerm: '',
         results: [],
         searchMessage: '',
@@ -34,6 +40,11 @@ export function orderWizard() {
             this.estimateTime = values.estimateTime;
             this.notes = values.notes;
             this.newName = values.newName;
+this.newPhone = values.newPhone || '';
+
+if (this.customerMode === 'new' && this.newPhone) {
+    this.phoneChanged(this.newPhone);
+}
             this.customerName = values.selectedName;
         },
         selectCustomer(customer) {
@@ -60,7 +71,122 @@ export function orderWizard() {
                 if (error.name !== 'AbortError') this.searchMessage = 'Pelanggan gagal dimuat. Coba lagi.';
             }
         },
-        next() {
+
+
+normalizePhone(value) {
+    let phone = value.trim().replace(/[\s().-]+/gu, '');
+
+    if (phone.startsWith('+')) return phone.slice(1);
+    if (phone.startsWith('00')) return phone.slice(2);
+    if (phone.startsWith('0')) return '62' + phone.slice(1);
+    if (phone.startsWith('8')) return '62' + phone;
+
+    return phone;
+},
+
+phoneChanged(value) {
+    clearTimeout(phoneTimer);
+    phoneRequest?.abort();
+
+    this.newPhone = value;
+    this.duplicateCustomer = null;
+    this.phoneError = '';
+
+    const phone = this.normalizePhone(value);
+
+    if (!value.trim()) {
+        this.phoneStatus = 'idle';
+        return;
+    }
+
+    if (!/^628[0-9]{8,11}$/.test(phone)) {
+        this.phoneStatus = 'invalid';
+        this.phoneError = 'Masukkan nomor WhatsApp Indonesia yang valid.';
+        return;
+    }
+
+    this.phoneStatus = 'pending';
+
+    phoneTimer = setTimeout(() => this.checkPhone(), 350);
+},
+
+async checkPhone() {
+    clearTimeout(phoneTimer);
+    phoneRequest?.abort();
+
+    const phone = this.normalizePhone(this.newPhone);
+
+    if (!/^628[0-9]{8,11}$/.test(phone)) return false;
+
+    const controller = new AbortController();
+    phoneRequest = controller;
+
+    this.phoneStatus = 'pending';
+    this.phoneError = '';
+    this.duplicateCustomer = null;
+
+    try {
+        const response = await fetch(root.dataset.checkPhone, {
+            method: 'POST',
+            signal: controller.signal,
+            headers: {
+                Accept: 'application/json',
+                'Content-Type': 'application/json',
+                'X-CSRF-TOKEN': root.querySelector(
+                    'input[name="_token"]'
+                ).value
+            },
+            body: JSON.stringify({ phone }),
+        });
+
+        if (!response.ok) {
+            throw new Error('Phone check failed');
+        }
+
+        const { customer } = await response.json();
+
+        if (
+            controller.signal.aborted ||
+            phone !== this.normalizePhone(this.newPhone)
+        ) return false;
+
+        this.duplicateCustomer = customer;
+
+        this.phoneStatus = customer
+            ? 'duplicate'
+            : 'available';
+
+        this.phoneError = customer
+            ? 'Nomor WhatsApp sudah terdaftar. Silakan pilih pelanggan lama.'
+            : '';
+
+        return !customer;
+
+    } catch (error) {
+        if (controller.signal.aborted) return false;
+
+        this.phoneStatus = 'failed';
+        this.phoneError = 'Nomor gagal diperiksa. Silakan coba lagi.';
+
+        return false;
+    }
+},
+
+useRegisteredCustomer() {
+    if (!this.duplicateCustomer) return;
+
+    const customer = this.duplicateCustomer;
+
+    if (!this.results.some(item => item.id === customer.id)) {
+        this.results.unshift(customer);
+    }
+
+    this.customerMode = 'existing';
+    this.selectCustomer(customer);
+},
+
+
+        async next() {
             if (this.step === 1 && this.customerMode === 'existing' && !this.customerId) {
                 this.customerError = 'Pilih pelanggan sebelum melanjutkan.';
                 this.$refs.customerSearch.focus();
@@ -74,7 +200,18 @@ export function orderWizard() {
             for (const field of fields) {
                 if (!field.reportValidity()) return;
             }
-            this.goTo(this.step + 1);
+
+            if (this.step === 1 && this.customerMode === 'new') {
+    if (this.phoneStatus === 'pending') return;
+
+    if (
+        !await this.checkPhone() ||
+        this.customerMode !== 'new' ||
+        this.step !== 1
+    ) return;
+}
+
+this.goTo(this.step + 1);
         },
         goTo(step) {
             this.step = step;
